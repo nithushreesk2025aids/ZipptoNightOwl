@@ -1,0 +1,13 @@
+Question,Result
+Q1 - Delivered orders,"316,981"
+Q2 - Net GMV by city,"Bengaluru ₹3,21,23,771.74; Mumbai ₹2,91,64,027.49; Gurugram ₹1,70,17,372.66; Hyderabad ₹1,68,15,852.52"
+Q3 - Night order share,16.89%
+Q4 - AOV Night / Day,Night ₹475.08 / Day ₹575.30
+Q5 - On-time Night / Day,Night 80.31% / Day 66.58%
+Q6 - Contribution margin Night / Day,Night -₹21.52 / Day ₹97.17
+Q7 - Worst night city,Hyderabad (-₹52.14 per order)
+Q8 - Night repeat rate,85.72%
+Q9 - Refund rate Night / Day,Night 2.72% / Day 1.81%
+Q10 - Duplicate rows removed,"3,702"
+Q11 - Raw UTC timestamp rows,"102,224"
+Q12 - Free delivery lift,+14.85%
