@@ -168,13 +168,26 @@ with c3:
     bar(summary, "Day Type", "On Time %",
         "On-Time Delivery (%)")
 
+
 with c4:
-    revenue = filtered.groupby(
+    city_view = filtered.copy()
+
+    refund_map = refunds.groupby(
+        "original_order_id"
+    )["gmv"].apply(lambda x: x.abs().sum())
+
+    city_view["Net GMV"] = (
+        city_view["gmv"]
+        - city_view["order_id"].map(refund_map).fillna(0)
+    )
+
+    revenue = city_view.groupby(
         "city_clean"
     )["Net GMV"].sum().reset_index()
 
     bar(revenue, "city_clean", "Net GMV",
         "Net GMV by City (₹)")
+
 
 c5, c6 = st.columns(2)
 
