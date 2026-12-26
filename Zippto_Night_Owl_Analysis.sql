@@ -1,12 +1,4 @@
 
--- ============================================================
--- ZIPPTO NIGHT OWL: COMPLETE SQL ANALYSIS
--- Database: SQLite
--- Night hours: 00:00 to 03:59 IST
--- Since launch: 2026-09-28 onwards
--- ============================================================
-
-
 -- Q1: Total delivered orders
 
 SELECT
@@ -16,24 +8,24 @@ FROM delivered_orders;
 
 -- Q2: Net GMV by city since launch (after refunds)
 
-WITH refund_by_order AS (
-    SELECT
-        original_order_id,
-        SUM(gmv) AS refund_amount
+
+-- Q2: Net GMV by city since launch
+WITH refunds AS (
+    SELECT original_order_id,
+           SUM(ABS(gmv)) AS refund_gmv
     FROM refund_orders
     GROUP BY original_order_id
 )
-SELECT
-    d.city_clean,
-    ROUND(
-        SUM(d.gmv + COALESCE(r.refund_amount, 0)), 2
-    ) AS net_gmv
+SELECT d.city_clean,
+       ROUND(SUM(d.gmv -
+           COALESCE(r.refund_gmv, 0)), 2) AS net_gmv
 FROM delivered_orders d
-LEFT JOIN refund_by_order r
+LEFT JOIN refunds r
     ON d.order_id = r.original_order_id
 WHERE d.created_at_ist >= '2026-09-28'
 GROUP BY d.city_clean
 ORDER BY net_gmv DESC;
+
 
 
 -- Q3: Night order share
@@ -354,4 +346,3 @@ SELECT
 
 FROM averages;
 
--- END OF SQL ANALYSIS
