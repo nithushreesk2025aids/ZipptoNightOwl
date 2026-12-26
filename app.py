@@ -191,28 +191,39 @@ with c4:
 
 c5, c6 = st.columns(2)
 
+
 with c5:
-    city_margin = night.groupby("city_clean").agg(
-        Margin=("Contribution", "sum"),
-        Orders=("order_id", "count")
-    ).reset_index()
+    if night.empty:
+        st.subheader("City-wise Night Contribution (₹)")
+        st.info("No night orders in the selected filters.")
+    else:
+        city_margin = night.groupby("city_clean").agg(
+            Margin=("Contribution", "sum"),
+            Orders=("order_id", "count")
+        ).reset_index()
 
-    city_cost = (
-        stores[stores["Enabled"]]
-        .groupby("city").size() * 2300 * days
-    )
+        city_cost = (
+            stores[stores["Enabled"]]
+            .groupby("city").size() * 2300 * days
+        )
 
-    city_margin["Fixed Cost"] = (
-        city_margin["city_clean"].map(city_cost).fillna(0)
-    )
+        city_margin["Fixed Cost"] = (
+            city_margin["city_clean"]
+            .map(city_cost).fillna(0).astype(float)
+        )
 
-    city_margin["Contribution per Order"] = (
-        (city_margin["Margin"] - city_margin["Fixed Cost"])
-        / city_margin["Orders"]
-    )
+        city_margin["Contribution per Order"] = (
+            (city_margin["Margin"].astype(float)
+             - city_margin["Fixed Cost"])
+            / city_margin["Orders"]
+        )
 
-    bar(city_margin, "city_clean", "Contribution per Order",
-        "City-wise Night Contribution (₹)")
+        bar(city_margin, "city_clean",
+            "Contribution per Order",
+            "City-wise Night Contribution (₹)")
+
+
+   
 
 with c6:
     delivery = filtered.groupby(
