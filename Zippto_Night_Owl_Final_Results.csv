@@ -1,9 +1,7 @@
+
 Question,Result
 Q1 - Delivered orders,"316,981"
-Q2 - Net GMV by city,Bengaluru,32123771.74
-Mumbai,29164027.49
-Gurugram,17017372.66
-Hyderabad,16815852.52
+Q2 - Net GMV by city,"1. Bengaluru ₹32123771.74 / 2. Mumbai ₹29164027.49 / 3. Gurugram ₹17017372.66 / 4. Hyderabad ₹16815852.52"
 Q3 - Night order share,16.89%
 Q4 - AOV Night / Day,Night ₹475.08 / Day ₹575.30
 Q5 - On-time Night / Day,Night 80.31% / Day 66.58%
@@ -13,4 +11,4 @@ Q8 - Night repeat rate,85.72%
 Q9 - Refund rate Night / Day,Night 2.72% / Day 1.81%
 Q10 - Duplicate rows removed,"3,702"
 Q11 - Raw UTC timestamp rows,"102,224"
-Q12 - Free delivery lift,+14.85%
+Q12 - Free delivery experiment,"Free delivery 0.75 / Control 0.65 night orders per assigned user / Lift +14.85%"
