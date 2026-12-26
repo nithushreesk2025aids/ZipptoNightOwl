@@ -5,7 +5,7 @@ import plotly.express as px
 
 st.set_page_config(
     page_title="Zippto Night Owl Dashboard",
-    page_icon="🌙",
+    page_icon="",
     layout="wide"
 )
 
