@@ -38,8 +38,7 @@ orders["On Time"] = (
     orders["promised_minutes"]
 )
 
-launch = pd.Timestamp("2026-09-28")
-end_date = orders["created_at_ist"].max().date()
+launch = pd.Timestamp("2026-09-28", tz="Asia/Kolkata")end_date = orders["created_at_ist"].max().date()
 days = (end_date - launch.date()).days + 1
 
 data = orders[
