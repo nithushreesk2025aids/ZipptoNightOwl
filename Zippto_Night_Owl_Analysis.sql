@@ -6,19 +6,21 @@ SELECT
 FROM delivered_orders;
 
 
--- Q2: Net GMV by city since launch (after refunds)
-
-
 -- Q2: Net GMV by city since launch
+
 WITH refunds AS (
-    SELECT original_order_id,
-           SUM(ABS(gmv)) AS refund_gmv
+    SELECT
+        original_order_id,
+        SUM(ABS(gmv)) AS refund_gmv
     FROM refund_orders
     GROUP BY original_order_id
 )
-SELECT d.city_clean,
-       ROUND(SUM(d.gmv -
-           COALESCE(r.refund_gmv, 0)), 2) AS net_gmv
+SELECT
+    d.city_clean,
+    ROUND(
+        SUM(d.gmv - COALESCE(r.refund_gmv, 0)),
+        2
+    ) AS net_gmv
 FROM delivered_orders d
 LEFT JOIN refunds r
     ON d.order_id = r.original_order_id
@@ -27,15 +29,14 @@ GROUP BY d.city_clean
 ORDER BY net_gmv DESC;
 
 
-
 -- Q3: Night order share
 
 SELECT
     ROUND(
         100.0 * SUM(
             CASE
-                WHEN CAST(SUBSTR(created_at_ist, 12, 2) AS INTEGER)
-                     BETWEEN 0 AND 3
+                WHEN CAST(SUBSTR(created_at_ist, 12, 2)
+                     AS INTEGER) BETWEEN 0 AND 3
                 THEN 1 ELSE 0
             END
         ) / COUNT(*), 2
@@ -48,8 +49,8 @@ WHERE created_at_ist >= '2026-09-28';
 
 SELECT
     CASE
-        WHEN CAST(SUBSTR(created_at_ist, 12, 2) AS INTEGER)
-             BETWEEN 0 AND 3
+        WHEN CAST(SUBSTR(created_at_ist, 12, 2)
+             AS INTEGER) BETWEEN 0 AND 3
         THEN 'Night'
         ELSE 'Day'
     END AS day_type,
@@ -63,8 +64,8 @@ GROUP BY day_type;
 
 SELECT
     CASE
-        WHEN CAST(SUBSTR(created_at_ist, 12, 2) AS INTEGER)
-             BETWEEN 0 AND 3
+        WHEN CAST(SUBSTR(created_at_ist, 12, 2)
+             AS INTEGER) BETWEEN 0 AND 3
         THEN 'Night'
         ELSE 'Day'
     END AS day_type,
@@ -86,35 +87,39 @@ GROUP BY day_type;
 WITH base AS (
     SELECT
         CASE
-            WHEN CAST(SUBSTR(d.created_at_ist, 12, 2) AS INTEGER)
-                 BETWEEN 0 AND 3
+            WHEN CAST(SUBSTR(d.created_at_ist, 12, 2)
+                 AS INTEGER) BETWEEN 0 AND 3
             THEN 'Night'
             ELSE 'Day'
         END AS day_type,
 
         0.22 * (
-            COALESCE(d.gmv, 0) - COALESCE(d.discount, 0)
+            COALESCE(d.gmv, 0)
+            - COALESCE(d.discount, 0)
         ) + COALESCE(d.delivery_fee, 0) AS net_revenue,
 
         COALESCE(r.rider_cost_per_order, 0) AS rider_cost
 
     FROM delivered_orders d
+
     LEFT JOIN rider_cost_by_hour r
         ON r.hour = CAST(
             SUBSTR(d.created_at_ist, 12, 2) AS INTEGER
         )
+
     WHERE d.created_at_ist >= '2026-09-28'
 ),
 night_store_cost AS (
     SELECT
         COUNT(*) * 2300.0 AS cost_per_night
     FROM stores
-    WHERE night_enabled = 1
+    WHERE LOWER(CAST(night_enabled AS TEXT))
+          IN ('true', '1', '1.0')
 ),
 night_count AS (
     SELECT
         CAST(
-            julianday(MAX(DATE(created_at_ist)))
+            julianday(MAX(SUBSTR(created_at_ist, 1, 10)))
             - julianday('2026-09-28') + 1
             AS INTEGER
         ) AS total_nights
@@ -130,8 +135,10 @@ SELECT
             -
             CASE
                 WHEN b.day_type = 'Night'
-                THEN (SELECT cost_per_night FROM night_store_cost)
-                     * (SELECT total_nights FROM night_count)
+                THEN (SELECT cost_per_night
+                      FROM night_store_cost)
+                     * (SELECT total_nights
+                        FROM night_count)
                 ELSE 0
             END
         ) / COUNT(*), 2
@@ -143,29 +150,20 @@ ORDER BY b.day_type;
 
 -- Q7: City-wise night contribution per order
 
-WITH refund_by_order AS (
-    SELECT
-        original_order_id,
-        SUM(gmv) AS refund_amount
-    FROM refund_orders
-    GROUP BY original_order_id
-),
-night_orders AS (
+WITH night_orders AS (
     SELECT
         d.order_id,
         d.city_clean,
 
         0.22 * (
-            d.gmv - d.discount + COALESCE(r.refund_amount, 0)
-        ) + d.delivery_fee
+            COALESCE(d.gmv, 0)
+            - COALESCE(d.discount, 0)
+        ) + COALESCE(d.delivery_fee, 0)
           - 7.0
           - COALESCE(rc.rider_cost_per_order, 0)
           AS order_margin
 
     FROM delivered_orders d
-
-    LEFT JOIN refund_by_order r
-        ON d.order_id = r.original_order_id
 
     LEFT JOIN rider_cost_by_hour rc
         ON rc.hour = CAST(
@@ -173,21 +171,22 @@ night_orders AS (
         )
 
     WHERE d.created_at_ist >= '2026-09-28'
-      AND CAST(SUBSTR(d.created_at_ist, 12, 2) AS INTEGER)
-          BETWEEN 0 AND 3
+      AND CAST(SUBSTR(d.created_at_ist, 12, 2)
+          AS INTEGER) BETWEEN 0 AND 3
 ),
 store_night_cost AS (
     SELECT
         city,
         COUNT(*) * 2300.0 AS total_store_cost
     FROM stores
-    WHERE night_enabled = 1
+    WHERE LOWER(CAST(night_enabled AS TEXT))
+          IN ('true', '1', '1.0')
     GROUP BY city
 ),
 night_count AS (
     SELECT
         CAST(
-            julianday(MAX(DATE(created_at_ist)))
+            julianday(MAX(SUBSTR(created_at_ist, 1, 10)))
             - julianday('2026-09-28') + 1
             AS INTEGER
         ) AS total_nights
@@ -218,8 +217,8 @@ WITH night_customers AS (
         COUNT(*) AS night_orders
     FROM delivered_orders
     WHERE created_at_ist >= '2026-09-28'
-      AND CAST(SUBSTR(created_at_ist, 12, 2) AS INTEGER)
-          BETWEEN 0 AND 3
+      AND CAST(SUBSTR(created_at_ist, 12, 2)
+          AS INTEGER) BETWEEN 0 AND 3
     GROUP BY customer_id
 )
 SELECT
@@ -242,23 +241,30 @@ FROM night_customers;
 
 -- Q9: Refund rate by Night and Day
 
-WITH refund_data AS (
+WITH refund_by_order AS (
+    SELECT
+        original_order_id,
+        SUM(ABS(gmv)) AS refunded_gmv
+    FROM refund_orders
+    GROUP BY original_order_id
+),
+refund_data AS (
     SELECT
         d.order_id,
 
         CASE
-            WHEN CAST(SUBSTR(d.created_at_ist, 12, 2) AS INTEGER)
-                 BETWEEN 0 AND 3
+            WHEN CAST(SUBSTR(d.created_at_ist, 12, 2)
+                 AS INTEGER) BETWEEN 0 AND 3
             THEN 'Night'
             ELSE 'Day'
         END AS day_type,
 
         d.gmv,
-        COALESCE(ABS(r.gmv), 0) AS refunded_gmv
+        COALESCE(r.refunded_gmv, 0) AS refunded_gmv
 
     FROM delivered_orders d
 
-    LEFT JOIN refund_orders r
+    LEFT JOIN refund_by_order r
         ON d.order_id = r.original_order_id
 
     WHERE d.created_at_ist >= '2026-09-28'
@@ -301,8 +307,8 @@ WITH customer_orders AS (
     LEFT JOIN delivered_orders d
         ON e.customer_id = d.customer_id
        AND d.created_at_ist >= '2026-09-28'
-       AND CAST(SUBSTR(d.created_at_ist, 12, 2) AS INTEGER)
-           BETWEEN 0 AND 3
+       AND CAST(SUBSTR(d.created_at_ist, 12, 2)
+           AS INTEGER) BETWEEN 0 AND 3
 
     GROUP BY
         e.customer_id,
@@ -345,4 +351,3 @@ SELECT
     ) AS lift_percent
 
 FROM averages;
-
